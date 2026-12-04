@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionTrack — Object Detection &amp; Line Crossing</title>
+  <meta name="description"
+    content="Aplikasi web statis 100% client-side untuk Real-Time Object Detection, Multi-Object Tracking (IoU + Centroid), dan Virtual Line Crossing Counter menggunakan TensorFlow.js & COCO-SSD." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- TensorFlow.js & COCO-SSD via jsDelivr CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Model Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="spinner-ring"></div>
+      <h2 class="loading-title">Memuat Model COCO-SSD</h2>
+      <p id="loadingStatusText" class="loading-desc">Menginisialisasi TensorFlow.js &amp; mengunduh bobot model...</p>
+      <div class="progress-track">
+        <div id="loadingProgressBar" class="progress-fill"></div>
+      </div>
+      <p class="loading-foot">100% Client-Side • Berjalan langsung di browser</p>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">VisionTrack</span>
+        <span id="backendBadge" class="brand-tag">TF.js: —</span>
+      </div>
+
+      <nav class="segmented" role="tablist" aria-label="Pilih Mode Input">
+        <button type="button" class="seg-btn is-active" data-mode="webcam" role="tab" aria-selected="true">
+          Webcam
+        </button>
+        <button type="button" class="seg-btn" data-mode="video" role="tab" aria-selected="false">
+          Video
+        </button>
+        <button type="button" class="seg-btn" data-mode="image" role="tab" aria-selected="false">
+          Gambar
+        </button>
+      </nav>
+
+      <div class="status-group">
+        <span id="modelStatusBadge" class="status-pill">
+          <span class="pill-dot"></span>
+          <span>Memuat Model...</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <div class="workspace-grid">
+      <!-- Left: Media Stage + Telemetry Strip -->
+      <section class="stage-card">
+        <div class="stage-header">
+          <div class="stage-meta">
+            <span id="streamInfoText" class="stage-title">Live Webcam</span>
+            <span class="meta-sep">·</span>
+            <span id="resolutionInfoText" class="mono-muted">Resolusi: —</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot-in"></i>IN (Atas → Bawah)</span>
+            <span class="legend-item"><i class="dot-out"></i>OUT (Bawah → Atas)</span>
+          </div>
+        </div>
+
+        <div id="mediaViewport" class="stage-viewport">
+          <!-- Empty Placeholder -->
+          <div id="stagePlaceholder" class="stage-empty">
+            <div class="empty-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <p id="placeholderTitle" class="empty-title">Kamera belum dijalankan</p>
+            <p id="placeholderDesc" class="empty-desc">Tekan tombol <strong>Mulai Kamera</strong> di panel kanan untuk memulai deteksi real-time.</p>
+          </div>
+
+          <!-- Aspect-Locked Media + Canvas Overlay -->
+          <div id="mediaStage" class="media-stage is-hidden">
+            <video id="videoElement" playsinline muted></video>
+            <img id="imageElement" alt="Preview Gambar Deteksi" class="is-hidden" />
+            <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Unified Telemetry Strip -->
+        <div class="telemetry-strip">
+          <div class="metric">
+            <span class="metric-label">Kecepatan</span>
+            <span class="metric-value text-blue"><span id="statFps">0</span> <small>FPS</small></span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Terdeteksi</span>
+            <span id="statCurrentObjects" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Masuk (IN)</span>
+            <span id="statInCount" class="metric-value text-in">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Keluar (OUT)</span>
+            <span id="statOutCount" class="metric-value text-out">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Clean Control Sidebar -->
+      <aside class="control-card">
+        <div class="control-section">
+          <div class="section-head">Sumber Input</div>
+
+          <!-- Webcam Controls -->
+          <div id="webcamControls" class="action-stack">
+            <button id="btnToggleCamera" type="button" class="btn btn-primary btn-full">
+              Mulai Kamera
+            </button>
+            <button id="btnSwitchCamera" type="button" class="btn btn-cream btn-full">
+              Ganti Kamera
+            </button>
+          </div>
+
+          <!-- Video Controls -->
+          <div id="videoControls" class="action-stack is-hidden">
+            <label for="videoFileInput" class="btn btn-primary btn-full">
+              Pilih File Video (.mp4/.webm/.mov)
+            </label>
+            <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" hidden />
+          </div>
+
+          <!-- Image Controls -->
+          <div id="imageControls" class="action-stack is-hidden">
+            <label for="imageFileInput" class="btn btn-primary btn-full">
+              Pilih File Gambar (.jpg/.png/.webp)
+            </label>
+            <input id="imageFileInput" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden />
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Detection Parameters -->
+        <div class="control-section">
+          <div class="section-head">Parameter Deteksi</div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="confidenceSlider" class="field-label">Confidence</label>
+              <span id="confidenceValue" class="badge-mono">0.50</span>
+            </div>
+            <input id="confidenceSlider" type="range" min="0.10" max="0.90" step="0.05" value="0.50" class="slider" />
+          </div>
+
+          <div class="field">
+            <label for="classFilterSelect" class="field-label">Filter Kelas</label>
+            <select id="classFilterSelect" class="select">
+              <option value="all">Semua Objek (All Classes)</option>
+              <option value="person">Person (Orang)</option>
+              <option value="car">Car (Mobil)</option>
+              <option value="motorcycle">Motorcycle (Sepeda Motor)</option>
+              <option value="bicycle">Bicycle (Sepeda)</option>
+              <option value="bus">Bus</option>
+              <option value="truck">Truck (Truk)</option>
+              <option value="cat">Cat (Kucing)</option>
+              <option value="dog">Dog (Anjing)</option>
+              <option value="bird">Bird (Burung)</option>
+              <option value="backpack">Backpack (Tas Ransel)</option>
+              <option value="bottle">Bottle (Botol)</option>
+              <option value="cup">Cup (Gelas/Cangkir)</option>
+              <option value="chair">Chair (Kursi)</option>
+              <option value="laptop">Laptop</option>
+              <option value="cell phone">Cell Phone (HP)</option>
+            </select>
+          </div>
+
+          <label class="toggle-row">
+            <span>
+              <span class="toggle-title">Garis Jejak (Trail)</span>
+              <span class="toggle-sub">Riwayat centroid per ID</span>
+            </span>
+            <input id="toggleMotionTrail" type="checkbox" checked class="switch-input" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <hr class="divider" />
+
+        <!-- Export & Reset -->
+        <div class="control-section">
+          <div class="section-head">Dokumentasi</div>
+          <div class="btn-row">
+            <button id="btnScreenshot" type="button" class="btn btn-outline">Simpan PNG</button>
+            <button id="btnExportCsv" type="button" class="btn btn-outline">Export CSV</button>
+          </div>
+          <button id="btnResetAll" type="button" class="btn btn-ghost btn-full">
+            Reset Counter &amp; Layar
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Activity Log Table -->
+    <section class="log-card">
+      <div class="log-header">
+        <div>
+          <h2 class="log-title">Riwayat Deteksi &amp; Perlintasan Garis</h2>
+          <p class="log-sub">100 catatan terbaru • Seluruh riwayat sesi tersimpan untuk Export CSV</p>
+        </div>
+        <span id="logCountBadge" class="badge-mono">0 entri</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Mode</th>
+              <th>Tracking ID</th>
+              <th>Kelas Objek</th>
+              <th>Confidence</th>
+              <th>Event / Arah</th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody">
+            <tr id="emptyLogRow">
+              <td colspan="6" class="empty-row">
+                Belum ada data deteksi. Jalankan kamera, unggah video, atau unggah gambar untuk memulai.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Application Scripts -->
+  <script defer src="tracker.js"></script>
+  <script defer src="app.js"></script>
+</body>
+
+</html>
