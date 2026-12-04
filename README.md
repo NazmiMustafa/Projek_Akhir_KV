@@ -35,3 +35,22 @@ Lalu buka `http://localhost:8000` di browser.
 ```powershell
 npx serve .
 ```
+
+---
+
+## Cara Hosting di GitHub Pages
+
+Proyek ini sudah dilengkapi `.nojekyll` dan workflow otomatis [deploy-pages.yml](.github/workflows/deploy-pages.yml) sehingga siap di-hosting langsung melalui **GitHub Pages** (`https://` aktif secara otomatis untuk akses webcam).
+
+1. **Push perubahan ke GitHub:**
+   ```powershell
+   git add .
+   git commit -m "Setup GitHub Pages deployment"
+   git push origin main
+   ```
+2. Buka repository di GitHub → masuk ke **Settings** → **Pages**.
+3. Pada bagian **Build and deployment** → **Source**, pilih salah satu:
+   - **GitHub Actions** *(Direkomendasikan)*: otomatis berjalan setiap kali ada `push` ke branch `main`.
+   - **Deploy from a branch**: pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
+4. Setelah proses deploy selesai, aplikasi dapat diakses di:
+   `https://nazmimustafa.github.io/Projek_Akhir_KV/`
