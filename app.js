@@ -43,6 +43,7 @@
 
     confidenceSlider: document.getElementById('confidenceSlider'),
     confidenceValue: document.getElementById('confidenceValue'),
+    modelBaseSelect: document.getElementById('modelBaseSelect'),
     classFilterSelect: document.getElementById('classFilterSelect'),
     toggleMotionTrail: document.getElementById('toggleMotionTrail'),
     toggleVirtualLine: document.getElementById('toggleVirtualLine'),
@@ -76,8 +77,11 @@
   };
   const DEFAULT_COLOR = '#2563EB';
 
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
   const state = {
     model: null,
+    modelBase: isMobileDevice ? 'lite_mobilenet_v2' : 'mobilenet_v2',
     isModelReady: false,
     mode: 'webcam', // webcam | video | image
     facingMode: 'environment',
@@ -116,8 +120,34 @@
   // =========================================================
   // Inisialisasi Model TensorFlow.js & COCO-SSD
   // =========================================================
+  async function loadModelBase(base) {
+    state.isModelReady = false;
+    state.modelBase = base;
+    dom.modelStatusBadge.className = 'status-pill';
+    dom.modelStatusBadge.innerHTML =
+      '<span class="pill-dot"></span><span>Memuat Model...</span>';
+
+    if (state.model && typeof state.model.dispose === 'function') {
+      state.model.dispose();
+      state.model = null;
+    }
+
+    const label = base === 'mobilenet_v2' ? 'MobileNet v2 (Akurat)' : 'Lite MobileNet v2 (Cepat)';
+    dom.loadingStatusText.textContent = `Mengunduh model COCO-SSD ${label}...`;
+    state.model = await cocoSsd.load({ base });
+    state.isModelReady = true;
+
+    dom.modelStatusBadge.className = 'status-pill is-ready';
+    dom.modelStatusBadge.innerHTML =
+      '<span class="pill-dot"></span><span>Model Siap</span>';
+  }
+
   async function initModel() {
     try {
+      if (dom.modelBaseSelect) {
+        dom.modelBaseSelect.value = state.modelBase;
+      }
+
       dom.loadingStatusText.textContent = 'Menyiapkan backend WebGL / CPU TensorFlow.js...';
       dom.loadingProgressBar.style.width = '45%';
 
@@ -125,18 +155,11 @@
       const backend = tf.getBackend() || 'cpu';
       dom.backendBadge.textContent = `TF.js: ${backend.toUpperCase()}`;
 
-      dom.loadingStatusText.textContent = 'Mengunduh model akurasi tinggi COCO-SSD (MobileNet v2)...';
       dom.loadingProgressBar.style.width = '75%';
-
-      state.model = await cocoSsd.load({ base: 'mobilenet_v2' });
+      await loadModelBase(state.modelBase);
 
       dom.loadingProgressBar.style.width = '100%';
       dom.loadingStatusText.textContent = 'Model AI siap digunakan!';
-
-      state.isModelReady = true;
-      dom.modelStatusBadge.className = 'status-pill is-ready';
-      dom.modelStatusBadge.innerHTML =
-        '<span class="pill-dot"></span><span>Model Siap</span>';
 
       setTimeout(() => {
         dom.loadingOverlay.classList.add('is-fading');
@@ -293,8 +316,8 @@
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: state.facingMode,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: isMobileDevice ? 640 : 1280 },
+          height: { ideal: isMobileDevice ? 480 : 720 },
         },
         audio: false,
       });
@@ -826,6 +849,19 @@
       state.classFilter = e.target.value;
       if (state.mode === 'image' && !dom.mediaStage.classList.contains('is-hidden')) {
         detectStaticImage();
+      }
+    });
+
+    dom.modelBaseSelect.addEventListener('change', async (e) => {
+      const nextBase = e.target.value;
+      try {
+        await loadModelBase(nextBase);
+        if (state.mode === 'image' && !dom.mediaStage.classList.contains('is-hidden')) {
+          detectStaticImage();
+        }
+      } catch (err) {
+        console.error('Gagal mengganti model:', err);
+        alert('Gagal memuat mode model yang dipilih. Periksa koneksi internet Anda.');
       }
     });
 

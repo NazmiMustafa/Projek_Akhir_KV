@@ -20,7 +20,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="style.css?v=20261219" />
+  <link rel="stylesheet" href="style.css?v=20261219-2" />
 </head>
 
 <body>
@@ -165,6 +165,14 @@
           <div class="section-head">Parameter Deteksi</div>
 
           <div class="field">
+            <label for="modelBaseSelect" class="field-label">Mode Model AI</label>
+            <select id="modelBaseSelect" class="select">
+              <option value="lite_mobilenet_v2">Cepat &amp; Ringan (Cocok untuk HP)</option>
+              <option value="mobilenet_v2">Akurat (Lebih Berat / Cocok PC)</option>
+            </select>
+          </div>
+
+          <div class="field">
             <div class="field-row">
               <label for="confidenceSlider" class="field-label">Confidence</label>
               <span id="confidenceValue" class="badge-mono">0.50</span>
@@ -281,8 +289,8 @@
   </main>
 
   <!-- Application Scripts -->
-  <script defer src="tracker.js?v=20261219"></script>
-  <script defer src="app.js?v=20261219"></script>
+  <script defer src="tracker.js?v=20261219-2"></script>
+  <script defer src="app.js?v=20261219-2"></script>
 </body>
 
 </html>
