@@ -57,6 +57,8 @@
   };
 
   const ctx = dom.canvas.getContext('2d');
+  const inferCanvas = document.createElement('canvas');
+  const inferCtx = inferCanvas.getContext('2d', { willReadFrequently: false });
 
   const CLASS_COLORS = {
     person: '#2563EB',      // Cobalt Blue
@@ -152,6 +154,13 @@
       dom.loadingProgressBar.style.width = '45%';
 
       await tf.ready();
+      if (tf.getBackend() !== 'webgl') {
+        try {
+          await tf.setBackend('webgl');
+        } catch (e) {
+          console.warn('WebGL backend tidak tersedia, memakai fallback:', tf.getBackend());
+        }
+      }
       const backend = tf.getBackend() || 'cpu';
       dom.backendBadge.textContent = `TF.js: ${backend.toUpperCase()}`;
 
@@ -499,7 +508,29 @@
       if (!state.isInferencing && state.model) {
         state.isInferencing = true;
         try {
-          const predictions = await state.model.detect(video, 20, state.confidenceThreshold);
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const maxInferW = isMobileDevice ? 320 : 480;
+          const inferW = Math.min(vw, maxInferW);
+          const inferH = Math.max(1, Math.round((vh / vw) * inferW));
+
+          if (inferCanvas.width !== inferW || inferCanvas.height !== inferH) {
+            inferCanvas.width = inferW;
+            inferCanvas.height = inferH;
+          }
+          inferCtx.drawImage(video, 0, 0, inferW, inferH);
+
+          const rawPredictions = await state.model.detect(
+            inferCanvas,
+            20,
+            state.confidenceThreshold
+          );
+          const sx = vw / inferW;
+          const sy = vh / inferH;
+          const predictions = rawPredictions.map((p) => ({
+            ...p,
+            bbox: [p.bbox[0] * sx, p.bbox[1] * sy, p.bbox[2] * sx, p.bbox[3] * sy],
+          }));
           const filtered = filterPredictions(predictions);
 
           const { tracks, crossingEvents } = state.tracker.update(
