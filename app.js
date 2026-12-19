@@ -45,6 +45,7 @@
     confidenceValue: document.getElementById('confidenceValue'),
     classFilterSelect: document.getElementById('classFilterSelect'),
     toggleMotionTrail: document.getElementById('toggleMotionTrail'),
+    toggleVirtualLine: document.getElementById('toggleVirtualLine'),
     btnResetAll: document.getElementById('btnResetAll'),
     btnScreenshot: document.getElementById('btnScreenshot'),
     btnExportCsv: document.getElementById('btnExportCsv'),
@@ -65,6 +66,13 @@
     truck: '#7C3AED',       // Violet
     cat: '#DB2777',         // Pink
     dog: '#0D9488',         // Teal
+    keyboard: '#4F46E5',    // Indigo
+    mouse: '#6366F1',       // Soft Indigo
+    remote: '#0891B2',      // Cyan
+    book: '#B45309',        // Warm Amber
+    scissors: '#DC2626',    // Red
+    laptop: '#1D4ED8',      // Royal Blue
+    'cell phone': '#0369A1',
   };
   const DEFAULT_COLOR = '#2563EB';
 
@@ -82,6 +90,7 @@
     confidenceThreshold: 0.5,
     classFilter: 'all',
     showMotionTrail: true,
+    showVirtualLine: false,
 
     fpsSamples: [],
     lastFrameTime: 0,
@@ -116,10 +125,10 @@
       const backend = tf.getBackend() || 'cpu';
       dom.backendBadge.textContent = `TF.js: ${backend.toUpperCase()}`;
 
-      dom.loadingStatusText.textContent = 'Mengunduh model deteksi objek COCO-SSD...';
+      dom.loadingStatusText.textContent = 'Mengunduh model akurasi tinggi COCO-SSD (MobileNet v2)...';
       dom.loadingProgressBar.style.width = '75%';
 
-      state.model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+      state.model = await cocoSsd.load({ base: 'mobilenet_v2' });
 
       dom.loadingProgressBar.style.width = '100%';
       dom.loadingStatusText.textContent = 'Model AI siap digunakan!';
@@ -421,7 +430,7 @@
     if (!state.model || dom.imageEl.classList.contains('is-hidden')) return;
 
     const t0 = performance.now();
-    const predictions = await state.model.detect(dom.imageEl);
+    const predictions = await state.model.detect(dom.imageEl, 20, state.confidenceThreshold);
     const filtered = filterPredictions(predictions);
 
     state.latestStaticDetections = filtered;
@@ -467,7 +476,7 @@
       if (!state.isInferencing && state.model) {
         state.isInferencing = true;
         try {
-          const predictions = await state.model.detect(video);
+          const predictions = await state.model.detect(video, 20, state.confidenceThreshold);
           const filtered = filterPredictions(predictions);
 
           const { tracks, crossingEvents } = state.tracker.update(
@@ -516,44 +525,74 @@
   // =========================================================
   function renderTrackingFrame(tracks) {
     clearCanvas();
-    drawVirtualLine();
+    if (state.showVirtualLine) {
+      drawVirtualLine();
+    }
     tracks.forEach((track) => drawTrackObject(track));
+  }
+
+  function getCanvasScale() {
+    return Math.max(1, Math.min(3, dom.canvas.width / 640));
+  }
+
+  function drawDetectionLabel(x, y, label, color) {
+    const scale = getCanvasScale();
+    const fontSize = Math.round(15 * scale);
+    const padX = Math.round(8 * scale);
+    const pillH = Math.round(fontSize * 1.45);
+
+    ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+    const textWidth = ctx.measureText(label).width;
+    const pillW = textWidth + padX * 2;
+    const pillX = Math.max(0, Math.min(x, dom.canvas.width - pillW));
+    const pillY = y >= pillH ? y - pillH : y;
+
+    ctx.fillStyle = color;
+    ctx.fillRect(pillX, pillY, pillW, pillH);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, pillX + padX, pillY + pillH / 2);
   }
 
   function drawVirtualLine() {
     const w = dom.canvas.width;
     const h = dom.canvas.height;
     const lineY = Math.round(h * state.tracker.lineRatio);
+    const scale = getCanvasScale();
+    const fontSize = Math.round(15 * scale);
 
     ctx.save();
     ctx.beginPath();
     ctx.setLineDash([12, 8]);
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = Math.max(2.5, Math.round(2.5 * scale));
     ctx.strokeStyle = '#2563EB';
     ctx.moveTo(0, lineY);
     ctx.lineTo(w, lineY);
     ctx.stroke();
 
     ctx.setLineDash([]);
-    ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
+    ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
     ctx.fillStyle = '#059669';
-    ctx.fillText('IN (Atas → Bawah)', 14, Math.max(20, lineY - 10));
+    ctx.fillText('IN (Atas → Bawah)', 14, Math.max(fontSize + 8, lineY - 12));
 
     ctx.fillStyle = '#E11D48';
-    ctx.fillText('OUT (Bawah → Atas)', 14, Math.min(h - 10, lineY + 22));
+    ctx.fillText('OUT (Bawah → Atas)', 14, Math.min(h - 12, lineY + fontSize + 10));
     ctx.restore();
   }
 
   function drawTrackObject(track) {
     const [x, y, w, h] = track.bbox;
     const color = getClassColor(track.class);
+    const scale = getCanvasScale();
+    const strokeW = Math.max(2.5, Math.round(2.5 * scale));
 
     ctx.save();
 
     if (state.showMotionTrail && track.trail.length > 1) {
       ctx.beginPath();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = strokeW;
       ctx.globalAlpha = 0.8;
       ctx.moveTo(track.trail[0].x, track.trail[0].y);
       for (let i = 1; i < track.trail.length; i++) {
@@ -564,54 +603,35 @@
     }
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = strokeW;
     ctx.strokeRect(x, y, w, h);
 
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(track.centroid.x, track.centroid.y, 4, 0, Math.PI * 2);
+    ctx.arc(track.centroid.x, track.centroid.y, Math.max(4, Math.round(4 * scale)), 0, Math.PI * 2);
     ctx.fill();
 
     const label = `#${track.id} ${track.class} ${Math.round(track.score * 100)}%`;
-    ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-    const textWidth = ctx.measureText(label).width;
-    const pillW = textWidth + 12;
-    const pillH = 22;
-    const pillY = y >= pillH ? y - pillH : y;
-
-    ctx.fillStyle = color;
-    ctx.fillRect(x, pillY, pillW, pillH);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, x + 6, pillY + pillH / 2);
+    drawDetectionLabel(x, y, label, color);
 
     ctx.restore();
   }
 
   function drawStaticDetections(detections) {
+    const scale = getCanvasScale();
+    const strokeW = Math.max(2.5, Math.round(2.5 * scale));
+
     detections.forEach((det) => {
       const [x, y, w, h] = det.bbox;
       const color = getClassColor(det.class);
 
       ctx.save();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = strokeW;
       ctx.strokeRect(x, y, w, h);
 
       const label = `${det.class} ${Math.round(det.score * 100)}%`;
-      ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-      const textWidth = ctx.measureText(label).width;
-      const pillW = textWidth + 12;
-      const pillH = 22;
-      const pillY = y >= pillH ? y - pillH : y;
-
-      ctx.fillStyle = color;
-      ctx.fillRect(x, pillY, pillW, pillH);
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, x + 6, pillY + pillH / 2);
+      drawDetectionLabel(x, y, label, color);
       ctx.restore();
     });
   }
@@ -811,6 +831,13 @@
 
     dom.toggleMotionTrail.addEventListener('change', (e) => {
       state.showMotionTrail = e.target.checked;
+      if (state.mode !== 'image' && !dom.mediaStage.classList.contains('is-hidden')) {
+        renderTrackingFrame(state.latestTracks);
+      }
+    });
+
+    dom.toggleVirtualLine.addEventListener('change', (e) => {
+      state.showVirtualLine = e.target.checked;
       if (state.mode !== 'image' && !dom.mediaStage.classList.contains('is-hidden')) {
         renderTrackingFrame(state.latestTracks);
       }

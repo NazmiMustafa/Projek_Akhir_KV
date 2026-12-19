@@ -176,21 +176,38 @@
             <label for="classFilterSelect" class="field-label">Filter Kelas</label>
             <select id="classFilterSelect" class="select">
               <option value="all">Semua Objek (All Classes)</option>
-              <option value="person">Person (Orang)</option>
-              <option value="car">Car (Mobil)</option>
-              <option value="motorcycle">Motorcycle (Sepeda Motor)</option>
-              <option value="bicycle">Bicycle (Sepeda)</option>
-              <option value="bus">Bus</option>
-              <option value="truck">Truck (Truk)</option>
-              <option value="cat">Cat (Kucing)</option>
-              <option value="dog">Dog (Anjing)</option>
-              <option value="bird">Bird (Burung)</option>
-              <option value="backpack">Backpack (Tas Ransel)</option>
-              <option value="bottle">Bottle (Botol)</option>
-              <option value="cup">Cup (Gelas/Cangkir)</option>
-              <option value="chair">Chair (Kursi)</option>
-              <option value="laptop">Laptop</option>
-              <option value="cell phone">Cell Phone (HP)</option>
+              <optgroup label="Elektronik &amp; Perangkat">
+                <option value="keyboard">Keyboard</option>
+                <option value="mouse">Mouse</option>
+                <option value="laptop">Laptop</option>
+                <option value="cell phone">Cell Phone (HP)</option>
+                <option value="remote">Remote (AC / TV)</option>
+                <option value="tv">TV / Monitor</option>
+                <option value="clock">Clock (Jam)</option>
+              </optgroup>
+              <optgroup label="Alat Tulis &amp; Perlengkapan">
+                <option value="book">Book (Buku)</option>
+                <option value="scissors">Scissors (Gunting)</option>
+                <option value="backpack">Backpack (Tas Ransel)</option>
+                <option value="handbag">Handbag (Tas / Pouch)</option>
+                <option value="bottle">Bottle (Botol)</option>
+                <option value="cup">Cup (Gelas/Cangkir)</option>
+              </optgroup>
+              <optgroup label="Manusia &amp; Hewan">
+                <option value="person">Person (Orang)</option>
+                <option value="cat">Cat (Kucing)</option>
+                <option value="dog">Dog (Anjing)</option>
+                <option value="bird">Bird (Burung)</option>
+              </optgroup>
+              <optgroup label="Kendaraan &amp; Furnitur">
+                <option value="car">Car (Mobil)</option>
+                <option value="motorcycle">Motorcycle (Sepeda Motor)</option>
+                <option value="bicycle">Bicycle (Sepeda)</option>
+                <option value="bus">Bus</option>
+                <option value="truck">Truck (Truk)</option>
+                <option value="chair">Chair (Kursi)</option>
+                <option value="dining table">Meja (Dining Table)</option>
+              </optgroup>
             </select>
           </div>
 
@@ -200,6 +217,15 @@
               <span class="toggle-sub">Riwayat centroid per ID</span>
             </span>
             <input id="toggleMotionTrail" type="checkbox" checked class="switch-input" />
+            <span class="switch-track"></span>
+          </label>
+
+          <label class="toggle-row">
+            <span>
+              <span class="toggle-title">Garis Hitung (IN/OUT)</span>
+              <span class="toggle-sub">Garis virtual perlintasan objek</span>
+            </span>
+            <input id="toggleVirtualLine" type="checkbox" class="switch-input" />
             <span class="switch-track"></span>
           </label>
         </div>
