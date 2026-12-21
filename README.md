@@ -1,56 +1,77 @@
-# VisionTrack — Real-Time Object Detection, Tracking & Line Crossing
+<h1 align="center">👁️ VisionTrack</h1>
 
-Aplikasi web statis **100% client-side** (tanpa backend server) untuk **Real-Time Object Detection**, **Multi-Object Tracking**, dan **Virtual Line Crossing Counter** menggunakan **TensorFlow.js** dan model **COCO-SSD**. Dirancang dengan tampilan modern bertema **Putih, Biru, dan Cream** serta siap pakai di **localhost** maupun **GitHub Pages**.
+<p align="center">
+  <b>Real-Time Object Detection, Tracking & Line Crossing</b><br>
+  Aplikasi web 100% client-side, tanpa backend server
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/TensorFlow.js-FF6F00?logo=tensorflow&logoColor=white" alt="TensorFlow.js">
+  <img src="https://img.shields.io/badge/Model-COCO--SSD-1E88E5" alt="COCO-SSD">
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/GitHub%20Pages-222222?logo=githubpages&logoColor=white" alt="GitHub Pages">
+</p>
+
+<p align="center">
+  <a href="https://nazmimustafa.github.io/Projek_Akhir_KV/"><b>🌐 Buka Website</b></a> ·
+  <a href="https://github.com/NazmiMustafa/Projek_Akhir_KV"><b>💻 Source Code</b></a>
+</p>
 
 ---
 
-## Struktur File
+## ✨ Fitur
+
+- 🎯 **Deteksi objek real-time** dengan TensorFlow.js dan COCO-SSD.
+- 🔁 **Multi-object tracking** dengan IoU, jarak centroid, dan jejak gerak.
+- 🚧 **Penghitung garis virtual** (line crossing).
+- 🎥 **3 mode input**.
+- 📤 **Export** hasil ke CSV dan PNG.
+- 🎨 **Tampilan modern** bertema putih, biru, dan cream.
+
+## 🗂️ Struktur File
 
 ```text
-├── index.html   # Struktur utama HTML5, UI workspace, & CDN (TF.js, COCO-SSD)
-├── style.css    # Desain UI modern (Putih, Biru, Cream) & overlay canvas responsif
-├── tracker.js   # Modul MultiObjectTracker (IoU, Centroid Distance, Motion Trail, Line Crossing)
-├── app.js       # Kontrol 3 mode input, inferensi TF.js, rendering canvas, Export CSV & PNG
-└── README.md    # Panduan menjalankan di localhost dan deploy ke GitHub Pages
+├── index.html   # Struktur utama, UI workspace, dan CDN (TF.js, COCO-SSD)
+├── style.css    # Desain UI dan overlay canvas responsif
+├── tracker.js   # MultiObjectTracker (IoU, centroid, motion trail, line crossing)
+├── app.js       # Mode input, inferensi, rendering canvas, export CSV & PNG
+└── README.md    # Panduan lokal dan deploy
 ```
 
----
+## 🚀 Menjalankan di Localhost
 
-## Cara Menjalankan di Localhost
+> Webcam hanya bisa diakses lewat `https://` atau `http://localhost`, jadi jangan membuka `index.html` langsung (`file://`).
 
-> **Catatan:** Fitur akses webcam (`getUserMedia`) pada browser modern memerlukan konteks aman (`https://` atau `http://localhost`). Disarankan menjalankan aplikasi melalui local web server daripada membuka `index.html` secara langsung (`file://`).
+**Opsi 1: VS Code Live Server.** Pasang ekstensi **Live Server** (Ritwick Dey), klik kanan `index.html`, lalu pilih **Open with Live Server**.
 
-### Opsi 1: VS Code Live Server
-1. Buka folder proyek di **Visual Studio Code**.
-2. Pasang ekstensi **Live Server** (by Ritwick Dey).
-3. Klik kanan pada `index.html` → pilih **Open with Live Server**.
+**Opsi 2: Python**
 
-### Opsi 2: Python HTTP Server
 ```powershell
 python -m http.server 8000
 ```
-Lalu buka `http://localhost:8000` di browser.
 
-### Opsi 3: Node.js (`npx serve`)
+Lalu buka `http://localhost:8000`.
+
+**Opsi 3: Node.js**
+
 ```powershell
 npx serve .
 ```
 
----
+## ☁️ Hosting di GitHub Pages
 
-## Cara Hosting di GitHub Pages
+Proyek ini sudah dilengkapi `.nojekyll` dan workflow [deploy-pages.yml](.github/workflows/deploy-pages.yml).
 
-Proyek ini sudah dilengkapi `.nojekyll` dan workflow otomatis [deploy-pages.yml](.github/workflows/deploy-pages.yml) sehingga siap di-hosting langsung melalui **GitHub Pages** (`https://` aktif secara otomatis untuk akses webcam).
+1. Push perubahan:
 
-1. **Push perubahan ke GitHub:**
    ```powershell
    git add .
    git commit -m "Setup GitHub Pages deployment"
    git push origin main
    ```
-2. Buka repository di GitHub → masuk ke **Settings** → **Pages**.
-3. Pada bagian **Build and deployment** → **Source**, pilih salah satu:
-   - **GitHub Actions** *(Direkomendasikan)*: otomatis berjalan setiap kali ada `push` ke branch `main`.
-   - **Deploy from a branch**: pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
-4. Setelah proses deploy selesai, aplikasi dapat diakses di:
-   `https://nazmimustafa.github.io/Projek_Akhir_KV/`
+
+2. Buka **Settings → Pages**.
+3. Di **Build and deployment → Source**, pilih salah satu:
+   - **GitHub Actions** (disarankan): deploy otomatis setiap push ke `main`.
+   - **Deploy from a branch**: branch `main`, folder `/ (root)`, lalu **Save**.
+4. Setelah selesai, buka https://nazmimustafa.github.io/Projek_Akhir_KV/
